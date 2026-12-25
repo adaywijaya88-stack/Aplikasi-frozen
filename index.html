@@ -41,6 +41,17 @@
     .shake { animation: shake 0.35s ease-in-out; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .hidden { display: none !important; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.55);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.75rem;
+    }
   </style>
 </head>
 <body class="pb-20 md:pb-0">
@@ -237,7 +248,7 @@
   </nav>
 
   <!-- MODAL: CHAT PELANGGAN, BOT & ADMIN -->
-  <div id="chatModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3">
+  <div id="chatModal" class="hidden modal-backdrop bg-black/50 z-50 flex items-center justify-center p-3">
     <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl h-[82vh] max-h-[640px] flex flex-col">
       <div class="flex justify-between items-center px-4 py-3 border-b bg-brand-blue text-white">
         <div class="flex items-center gap-2.5">
@@ -282,7 +293,7 @@
   </div>
 
   <!-- MODAL: PRODUCT DETAIL -->
-  <div id="productModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3">
+  <div id="productModal" class="hidden modal-backdrop bg-black/50 z-50 flex items-center justify-center p-3">
     <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
       <div class="flex justify-between items-center px-4 py-3 border-b">
         <h3 class="font-bold text-gray-800">Detail Produk</h3>
@@ -293,7 +304,7 @@
   </div>
 
   <!-- MODAL: CART & CHECKOUT PEMBAYARAN -->
-  <div id="cartModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3">
+  <div id="cartModal" class="hidden modal-backdrop bg-black/50 z-50 flex items-center justify-center p-3">
     <div class="bg-white rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl max-h-[92vh] flex flex-col">
       <div class="flex justify-between items-center px-4 py-3 border-b bg-brand-blue text-white">
         <h3 class="font-bold"><i class="fa-solid fa-cart-shopping mr-2"></i> Keranjang & Checkout</h3>
@@ -361,7 +372,7 @@
   </div>
 
   <!-- MODAL: ADMIN PIN LOGIN -->
-  <div id="pinModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div id="pinModal" class="hidden modal-backdrop bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div id="pinCard" class="bg-white rounded-2xl max-w-xs w-full p-6 shadow-2xl text-center space-y-4">
       <div class="w-12 h-12 mx-auto rounded-full bg-gray-100 text-gray-700 flex items-center justify-center text-xl">
         <i class="fa-solid fa-lock"></i>
@@ -382,7 +393,7 @@
   </div>
 
   <!-- MODAL: ADMIN PANEL -->
-  <div id="adminModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-2 md:p-4">
+  <div id="adminModal" class="hidden modal-backdrop bg-black/60 z-50 flex items-center justify-center p-2 md:p-4">
     <div class="bg-white rounded-2xl max-w-5xl w-full shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
       <div class="bg-gray-900 text-white px-4 py-3 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2 font-bold">
@@ -619,8 +630,16 @@
     };
 
     const FIREBASE_CONFIG = {
-      enabled: false,
-      databaseURL: ''
+      enabled: true,
+      apiKey: 'AIzaSyAZ5xAQokVgIOI-sWMNiOrWfvlVaQuNgIE',
+      authDomain: 'aplikasi-perkasa.firebaseapp.com',
+      databaseURL: 'https://aplikasi-perkasa-default-rtdb.asia-southeast1.firebasedatabase.app',
+      projectId: 'aplikasi-perkasa',
+      storageBucket: 'aplikasi-perkasa.firebasestorage.app',
+      messagingSenderId: '441150704233',
+      appId: '1:441150704233:web:6c8f8a311c7adfb73370f8',
+      measurementId: 'G-BQP20PX81Z',
+      rootNode: 'almayrafrozen'
     };
 
     const defaultSettings = {
