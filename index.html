@@ -41,17 +41,6 @@
     .shake { animation: shake 0.35s ease-in-out; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .hidden { display: none !important; }
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background-color: rgba(0, 0, 0, 0.55);
-      z-index: 50;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0.75rem;
-    }
   </style>
 </head>
 <body class="pb-20 md:pb-0">
@@ -248,7 +237,7 @@
   </nav>
 
   <!-- MODAL: CHAT PELANGGAN, BOT & ADMIN -->
-  <div id="chatModal" class="hidden modal-backdrop bg-black/50 z-50 flex items-center justify-center p-3">
+  <div id="chatModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3">
     <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl h-[82vh] max-h-[640px] flex flex-col">
       <div class="flex justify-between items-center px-4 py-3 border-b bg-brand-blue text-white">
         <div class="flex items-center gap-2.5">
@@ -293,7 +282,7 @@
   </div>
 
   <!-- MODAL: PRODUCT DETAIL -->
-  <div id="productModal" class="hidden modal-backdrop bg-black/50 z-50 flex items-center justify-center p-3">
+  <div id="productModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3">
     <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl max-h-[90vh] flex flex-col">
       <div class="flex justify-between items-center px-4 py-3 border-b">
         <h3 class="font-bold text-gray-800">Detail Produk</h3>
@@ -304,7 +293,7 @@
   </div>
 
   <!-- MODAL: CART & CHECKOUT PEMBAYARAN -->
-  <div id="cartModal" class="hidden modal-backdrop bg-black/50 z-50 flex items-center justify-center p-3">
+  <div id="cartModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-3">
     <div class="bg-white rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl max-h-[92vh] flex flex-col">
       <div class="flex justify-between items-center px-4 py-3 border-b bg-brand-blue text-white">
         <h3 class="font-bold"><i class="fa-solid fa-cart-shopping mr-2"></i> Keranjang & Checkout</h3>
@@ -372,7 +361,7 @@
   </div>
 
   <!-- MODAL: ADMIN PIN LOGIN -->
-  <div id="pinModal" class="hidden modal-backdrop bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div id="pinModal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div id="pinCard" class="bg-white rounded-2xl max-w-xs w-full p-6 shadow-2xl text-center space-y-4">
       <div class="w-12 h-12 mx-auto rounded-full bg-gray-100 text-gray-700 flex items-center justify-center text-xl">
         <i class="fa-solid fa-lock"></i>
@@ -393,7 +382,7 @@
   </div>
 
   <!-- MODAL: ADMIN PANEL -->
-  <div id="adminModal" class="hidden modal-backdrop bg-black/60 z-50 flex items-center justify-center p-2 md:p-4">
+  <div id="adminModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-2 md:p-4">
     <div class="bg-white rounded-2xl max-w-5xl w-full shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
       <div class="bg-gray-900 text-white px-4 py-3 flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2 font-bold">
@@ -533,9 +522,15 @@
 
         <!-- BAGIAN 3: RIWAYAT PESANAN -->
         <section id="adminTabOrders" class="hidden space-y-3">
-          <div class="flex justify-between items-center border-b pb-2">
-            <h3 class="font-bold text-gray-800 text-sm md:text-base"><i class="fa-solid fa-receipt text-brand-blue mr-1.5"></i> Riwayat Pesanan</h3>
-            <button onclick="clearOrders()" class="text-xs text-red-600 hover:underline">Hapus Semua</button>
+          <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+            <div>
+              <h3 class="font-bold text-gray-800 text-sm md:text-base"><i class="fa-solid fa-receipt text-brand-blue mr-1.5"></i> Riwayat Pesanan</h3>
+              <div id="syncStatusText" class="text-[11px] text-gray-500">GitHub Pages ↔ Firebase RTDB: menunggu cek...</div>
+            </div>
+            <div class="flex items-center gap-3">
+              <button type="button" onclick="forceSyncAllNow()" class="text-xs font-bold text-brand-blue hover:underline"><i class="fa-solid fa-rotate mr-1"></i>Sinkronkan Sekarang</button>
+              <button onclick="clearOrders()" class="text-xs text-red-600 hover:underline">Hapus Semua</button>
+            </div>
           </div>
           <div id="adminOrderList" class="space-y-3"></div>
         </section>
@@ -642,6 +637,12 @@
       rootNode: 'almayrafrozen'
     };
 
+    const GITHUB_CONFIG = {
+      repoUrl: 'https://github.com/adaywijaya88-stack/Aplikasi-frozen',
+      pagesUrl: 'https://adaywijaya88-stack.github.io/Aplikasi-frozen/',
+      branch: 'main'
+    };
+
     const defaultSettings = {
       name: 'Almayra Frozen',
       tagline: 'Frozen Food Kepulauan Seribu',
@@ -707,6 +708,55 @@
           }
         }
         merged[tid] = { ...localThread, ...remoteThread, messages: combined };
+      }
+      return merged;
+    }
+
+    function getFirebaseBaseUrl() {
+      if (!FIREBASE_CONFIG.enabled || !FIREBASE_CONFIG.databaseURL) return '';
+      const base = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
+      const root = (FIREBASE_CONFIG.rootNode || 'almayrafrozen').replace(/^\/+|\/+$/g, '');
+      return `${base}/${root}`;
+    }
+
+    function mergeOrders(localOrders, remoteOrders) {
+      const map = new Map();
+      const remoteList = Array.isArray(remoteOrders) ? remoteOrders : Object.values(remoteOrders || {});
+      for (const o of remoteList) {
+        if (o && o.id) map.set(String(o.id), o);
+      }
+      for (const o of (Array.isArray(localOrders) ? localOrders : [])) {
+        if (o && o.id && !map.has(String(o.id))) map.set(String(o.id), o);
+      }
+      return Array.from(map.values()).sort((a, b) => String(b.id).localeCompare(String(a.id)));
+    }
+
+    function mergeProductsFromRemote(localProducts, remoteProducts) {
+      const remoteList = Array.isArray(remoteProducts) ? remoteProducts : Object.values(remoteProducts || {});
+      if (!remoteList.length) return localProducts;
+      const remoteMap = new Map(remoteList.filter(p => p && p.id).map(p => [String(p.id), p]));
+      const merged = localProducts.map(p => {
+        const r = remoteMap.get(String(p.id));
+        if (!r) return p;
+        const keepCache = String(p.image || '').startsWith('cache:');
+        return {
+          ...p,
+          name: r.name ?? p.name,
+          category: r.category ?? p.category,
+          price: r.price ?? p.price,
+          oldPrice: r.oldPrice ?? p.oldPrice,
+          stock: r.stock !== undefined ? Number(r.stock) : p.stock,
+          sold: r.sold !== undefined ? Number(r.sold) : p.sold,
+          flashSale: Boolean(r.flashSale),
+          variants: Array.isArray(r.variants) ? r.variants : p.variants,
+          desc: r.desc ?? p.desc,
+          image: keepCache ? p.image : (r.image || p.image)
+        };
+      });
+      for (const r of remoteList) {
+        if (r && r.id && !merged.some(m => String(m.id) === String(r.id))) {
+          merged.unshift(r);
+        }
       }
       return merged;
     }
@@ -903,16 +953,16 @@
     }
 
     async function syncFirebaseChatAndPresence() {
-      if (!FIREBASE_CONFIG.enabled || !FIREBASE_CONFIG.databaseURL) return;
+      const root = getFirebaseBaseUrl();
+      if (!root) return;
       try {
-        const base = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
         await Promise.all([
-          fetch(`${base}/almayrafrozen/presence.json`, {
+          fetch(`${root}/presence.json`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(adminPresence)
           }),
-          fetch(`${base}/almayrafrozen/chats.json`, {
+          fetch(`${root}/chats.json`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(chatThreads)
@@ -921,15 +971,93 @@
       } catch (_) {}
     }
 
-    async function pullFirebaseChatAndPresence() {
-      if (!FIREBASE_CONFIG.enabled || !FIREBASE_CONFIG.databaseURL) return;
+    let lastFirebaseSyncAt = '';
+    let lastFirebaseSyncOk = false;
+
+    function updateSyncStatusUI(msg, ok) {
+      lastFirebaseSyncAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      lastFirebaseSyncOk = Boolean(ok);
+      const el = document.getElementById('syncStatusText');
+      if (!el) return;
+      const badge = ok ? 'text-emerald-700' : 'text-amber-700';
+      el.className = `text-[11px] font-semibold ${badge}`;
+      el.textContent = `${msg} (${lastFirebaseSyncAt})`;
+    }
+
+    async function syncFirebaseOrderById(order) {
+      const root = getFirebaseBaseUrl();
+      if (!root || !order || !order.id) return false;
       try {
-        const base = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
-        const [chatRes, presRes] = await Promise.all([
-          fetch(`${base}/almayrafrozen/chats.json`),
-          fetch(`${base}/almayrafrozen/presence.json`)
+        const res = await fetch(`${root}/orders/${encodeURIComponent(String(order.id))}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(order)
+        });
+        updateSyncStatusUI(res.ok ? 'Pesanan terkirim ke Firebase' : 'Gagal kirim pesanan ke Firebase', res.ok);
+        return res.ok;
+      } catch (_) {
+        updateSyncStatusUI('Koneksi Firebase terputus', false);
+        return false;
+      }
+    }
+
+    async function syncFirebaseOrders() {
+      const root = getFirebaseBaseUrl();
+      if (!root) return;
+      try {
+        const mapObj = {};
+        for (const o of (Array.isArray(orders) ? orders : [])) {
+          if (o && o.id) mapObj[String(o.id)] = o;
+        }
+        const res = await fetch(`${root}/orders.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(mapObj)
+        });
+        updateSyncStatusUI(res.ok ? 'Riwayat pesanan tersinkron' : 'Gagal sync pesanan', res.ok);
+      } catch (_) {
+        updateSyncStatusUI('Koneksi Firebase terputus', false);
+      }
+    }
+
+    async function clearFirebaseOrders() {
+      const root = getFirebaseBaseUrl();
+      if (!root) return;
+      try {
+        await fetch(`${root}/orders.json`, { method: 'DELETE' });
+        updateSyncStatusUI('Riwayat pesanan dihapus di Firebase', true);
+      } catch (_) {}
+    }
+
+    async function syncFirebaseSettings() {
+      const root = getFirebaseBaseUrl();
+      if (!root) return;
+      try {
+        await fetch(`${root}/settings.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(normalizeSettings(settings))
+        });
+      } catch (_) {}
+    }
+
+    async function pullFirebaseChatAndPresence() {
+      const root = getFirebaseBaseUrl();
+      if (!root) return;
+      const opts = { cache: 'no-store' };
+      try {
+        const [chatRes, presRes, ordRes, prodRes, setRes] = await Promise.all([
+          fetch(`${root}/chats.json`, opts),
+          fetch(`${root}/presence.json`, opts),
+          fetch(`${root}/orders.json`, opts),
+          fetch(`${root}/products.json`, opts),
+          fetch(`${root}/settings.json`, opts)
         ]);
+
+        let anyOk = false;
+
         if (chatRes.ok) {
+          anyOk = true;
           const remoteChats = await chatRes.json();
           if (remoteChats && typeof remoteChats === 'object') {
             chatThreads = mergeChatThreads(chatThreads, remoteChats);
@@ -939,7 +1067,9 @@
             updateChatBadges();
           }
         }
+
         if (presRes.ok) {
+          anyOk = true;
           const remotePres = await presRes.json();
           if (remotePres && typeof remotePres === 'object') {
             adminPresence = { ...adminPresence, ...remotePres };
@@ -947,7 +1077,58 @@
             renderPresenceUI();
           }
         }
-      } catch (_) {}
+
+        if (ordRes.ok) {
+          anyOk = true;
+          const remoteOrders = await ordRes.json();
+          if (remoteOrders && typeof remoteOrders === 'object') {
+            orders = mergeOrders(orders, remoteOrders);
+            localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(orders));
+            renderAdminOrders();
+          }
+        }
+
+        if (prodRes.ok) {
+          anyOk = true;
+          const remoteProducts = await prodRes.json();
+          if (remoteProducts) {
+            products = mergeProductsFromRemote(products, remoteProducts);
+            localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
+            renderFlashSale();
+            renderProducts();
+            renderAdminProducts();
+            sanitizeCartAgainstStock();
+            updateCartBadge();
+          }
+        }
+
+        if (setRes.ok) {
+          anyOk = true;
+          const remoteSettings = await setRes.json();
+          if (remoteSettings && typeof remoteSettings === 'object') {
+            settings = normalizeSettings({ ...settings, ...remoteSettings });
+            localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(settings));
+            applySettingsUI();
+            renderPaymentInstruction();
+          }
+        }
+
+        updateSyncStatusUI(anyOk ? 'Terhubung Firebase RTDB' : 'Cek Rules Firebase', anyOk);
+      } catch (_) {
+        updateSyncStatusUI('Offline / gagal ambil Firebase', false);
+      }
+    }
+
+    async function forceSyncAllNow() {
+      updateSyncStatusUI('Menyinkronkan...', false);
+      await Promise.all([
+        syncFirebaseMetadata(),
+        syncFirebaseChatAndPresence(),
+        syncFirebaseOrders(),
+        syncFirebaseSettings()
+      ]);
+      await pullFirebaseChatAndPresence();
+      showToast('Sinkronisasi Firebase selesai.');
     }
 
     function setAdminPresenceMode(mode) {
@@ -1279,15 +1460,15 @@
     }
 
     async function syncFirebaseMetadata() {
-      if (!FIREBASE_CONFIG.enabled || !FIREBASE_CONFIG.databaseURL) return;
+      const root = getFirebaseBaseUrl();
+      if (!root) return;
       try {
-        const base = FIREBASE_CONFIG.databaseURL.replace(/\/+$/, '');
         const lightProducts = products.map(({ id, name, category, price, oldPrice, stock, sold, rating, flashSale, variants, image, desc }) => ({
           id, name, category, price, oldPrice, stock, sold, rating, flashSale: Boolean(flashSale), variants,
           image: String(image || '').startsWith('cache:') ? '' : image,
           desc
         }));
-        await fetch(`${base}/almayrafrozen/products.json`, {
+        await fetch(`${root}/products.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(lightProducts)
@@ -1307,6 +1488,8 @@
       saveImageCache();
       syncFirebaseMetadata();
       syncFirebaseChatAndPresence();
+      syncFirebaseOrders();
+      syncFirebaseSettings();
     };
 
     const formatRp = (num) => 'Rp' + Number(num || 0).toLocaleString('id-ID');
@@ -1952,14 +2135,16 @@
         id, name: itemName, variant, qty, price
       }));
 
-      orders.unshift({
+      const newOrder = {
         id: 'ORD-' + Date.now().toString().slice(-6),
         date: new Date().toLocaleString('id-ID'),
         name, phone, addr, courier, note, total,
         paymentMethod: paySummary,
         paymentRef: payRef || '-',
         items: compactItems
-      });
+      };
+      orders.unshift(newOrder);
+      syncFirebaseOrderById(newOrder);
 
       cart = [];
       selectedPaymentMethod = '';
@@ -2191,6 +2376,7 @@
 
     function renderAdminOrders() {
       const box = document.getElementById('adminOrderList');
+      if (!box) return;
       if (orders.length === 0) {
         box.innerHTML = `<div class="text-center py-8 text-gray-500 text-sm">Belum ada riwayat pesanan masuk.</div>`;
         return;
@@ -2210,9 +2396,10 @@
     }
 
     function clearOrders() {
-      if (!confirm('Hapus semua riwayat pesanan?')) return;
+      if (!confirm('Hapus semua riwayat pesanan di lokal & Firebase?')) return;
       orders = [];
-      saveAll();
+      localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(orders));
+      clearFirebaseOrders();
       renderAdminOrders();
     }
 
