@@ -615,7 +615,7 @@
     };
 
     const SOLD_BASELINE_FLAG = 'almayrafrozen_sold_baseline_v7_done';
-    const IMG_FIX_FLAG = 'almayrafrozen_fix_2img_v2';
+    const IMG_FIX_FLAG = 'almayrafrozen_fix_2img_v3';
 
     const MEDIA_GUARD = {
       maxRawFileMB: 3,
@@ -750,7 +750,7 @@
           flashSale: Boolean(r.flashSale),
           variants: Array.isArray(r.variants) ? r.variants : p.variants,
           desc: r.desc ?? p.desc,
-          image: keepCache ? p.image : (p.image || r.image || '')
+          image: keepCache ? p.image : (r.image || p.image)
         };
       });
       for (const r of remoteList) {
@@ -1476,19 +1476,6 @@
       } catch (_) {}
     }
 
-    const PYTHON_API_URL = '';
-
-    async function syncOrderToPython(order) {
-      if (!PYTHON_API_URL || !order) return;
-      try {
-        await fetch(`${PYTHON_API_URL.replace(/\/+$/, '')}/api/orders`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(order)
-        });
-      } catch (_) {}
-    }
-
     const saveAll = () => {
       localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
       localStorage.setItem(STORAGE_KEYS.cart, JSON.stringify(cart));
@@ -1529,61 +1516,39 @@
       return Math.round((b64.length * 3) / 4 / 1024);
     }
 
-    const IMAGE_VERSION = '20261226-2';
-
     function resolveProductImage(src) {
       if (!src) return '';
       const raw = String(src).trim();
       if (raw.startsWith('cache:')) return imageCache[raw] || '';
-      if (/^(data:|blob:)/i.test(raw)) return raw;
-      let encoded = raw;
-      if (!/^https?:\/\//i.test(raw)) {
-        try {
-          encoded = encodeURI(decodeURIComponent(raw));
-        } catch (_) {
-          encoded = encodeURI(raw);
-        }
+      if (/^(https?:|data:|blob:)/i.test(raw)) return raw;
+      try {
+        return encodeURI(decodeURIComponent(raw));
+      } catch (_) {
+        return encodeURI(raw);
       }
-      const sep = encoded.includes('?') ? '&' : '?';
-      return `${encoded}${sep}v=${encodeURIComponent(IMAGE_VERSION)}`;
     }
 
     function handleImgError(imgEl, rawName) {
-      if (!rawName || /^data:|^cache:/i.test(rawName)) {
+      if (!imgEl) return;
+      const raw = String(rawName || '').trim();
+      if (!raw || /^data:|^cache:/i.test(raw)) {
         imgEl.onerror = null;
         return;
       }
 
-      const step = Number(imgEl.dataset.fbStep || '0');
-      let clean = String(rawName).trim();
-      try { clean = decodeURIComponent(clean); } catch (_) {}
-      const base = clean.replace(/\.(jpe?g|png|webp|jfif)$/i, '');
-
-      const baseVariants = Array.from(new Set([
-        base,
-        base.toLowerCase(),
-        base.replace(/Nugget/gi, 'Nuget'),
-        base.replace(/Nuget/gi, 'Nugget'),
-        base.replace(/Bakpao/gi, 'Bakpau'),
-        base.replace(/richeese/gi, 'richise'),
-        base.replace(/\s+/g, '-'),
-        base.replace(/\s+/g, '_'),
-        base.replace('Chiken', 'Chicken'),
-        base.replace('Streamboat', 'Steamboat')
-      ]));
-
-      const exts = ['jpeg', 'jpg', 'webp', 'png', 'JPEG', 'JPG', 'WEBP', 'PNG'];
-      const candidates = [];
-      for (const b of baseVariants) {
-        for (const ext of exts) {
-          const candidate = `${b}.${ext}`;
-          if (candidate !== clean) candidates.push(encodeURI(candidate));
+      if (!imgEl.dataset.retriedOnce) {
+        imgEl.dataset.retriedOnce = '1';
+        const clean = raw.split('?')[0];
+        let encoded = clean;
+        if (!/^https?:\/\//i.test(clean)) {
+          try {
+            encoded = encodeURI(decodeURIComponent(clean));
+          } catch (_) {
+            encoded = encodeURI(clean);
+          }
         }
-      }
-
-      if (step < candidates.length) {
-        imgEl.dataset.fbStep = String(step + 1);
-        imgEl.src = candidates[step];
+        const sep = encoded.includes('?') ? '&' : '?';
+        imgEl.src = `${encoded}${sep}v=${encodeURIComponent(IMAGE_VERSION)}`;
         return;
       }
 
@@ -1593,8 +1558,8 @@
       if (parent && !parent.querySelector('.img-missing-badge')) {
         const badge = document.createElement('div');
         badge.className = 'img-missing-badge w-full h-full flex flex-col items-center justify-center text-[11px] text-gray-500 p-2 text-center';
-        const reason = String(rawName).startsWith('cache:') ? 'cache kosong' : 'cek file di folder/repo';
-        badge.innerHTML = `<i class="fa-regular fa-image text-2xl mb-1 text-gray-400"></i><span>Foto belum ada</span><span class="text-[10px] text-gray-400 mt-0.5">${escapeHtml(clean)} (${reason})</span>`;
+        const reason = raw.startsWith('cache:') ? 'cache kosong' : 'cek file di folder/repo';
+        badge.innerHTML = `<i class="fa-regular fa-image text-2xl mb-1 text-gray-400"></i><span>Foto belum ada</span><span class="text-[10px] text-gray-400 mt-0.5">${escapeHtml(raw)} (${reason})</span>`;
         parent.appendChild(badge);
       }
     }
@@ -2165,7 +2130,6 @@
       };
       orders.unshift(newOrder);
       syncFirebaseOrderById(newOrder);
-      syncOrderToPython(newOrder);
 
       cart = [];
       selectedPaymentMethod = '';
