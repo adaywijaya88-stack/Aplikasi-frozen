@@ -750,7 +750,7 @@
           flashSale: Boolean(r.flashSale),
           variants: Array.isArray(r.variants) ? r.variants : p.variants,
           desc: r.desc ?? p.desc,
-          image: keepCache ? p.image : (r.image || p.image)
+          image: keepCache ? p.image : (p.image || r.image || '')
         };
       });
       for (const r of remoteList) {
@@ -1476,6 +1476,19 @@
       } catch (_) {}
     }
 
+    const PYTHON_API_URL = '';
+
+    async function syncOrderToPython(order) {
+      if (!PYTHON_API_URL || !order) return;
+      try {
+        await fetch(`${PYTHON_API_URL.replace(/\/+$/, '')}/api/orders`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(order)
+        });
+      } catch (_) {}
+    }
+
     const saveAll = () => {
       localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
       localStorage.setItem(STORAGE_KEYS.cart, JSON.stringify(cart));
@@ -1516,16 +1529,23 @@
       return Math.round((b64.length * 3) / 4 / 1024);
     }
 
+    const IMAGE_VERSION = '20261226-2';
+
     function resolveProductImage(src) {
       if (!src) return '';
       const raw = String(src).trim();
       if (raw.startsWith('cache:')) return imageCache[raw] || '';
-      if (/^(https?:|data:|blob:)/i.test(raw)) return raw;
-      try {
-        return encodeURI(decodeURIComponent(raw));
-      } catch (_) {
-        return encodeURI(raw);
+      if (/^(data:|blob:)/i.test(raw)) return raw;
+      let encoded = raw;
+      if (!/^https?:\/\//i.test(raw)) {
+        try {
+          encoded = encodeURI(decodeURIComponent(raw));
+        } catch (_) {
+          encoded = encodeURI(raw);
+        }
       }
+      const sep = encoded.includes('?') ? '&' : '?';
+      return `${encoded}${sep}v=${encodeURIComponent(IMAGE_VERSION)}`;
     }
 
     function handleImgError(imgEl, rawName) {
@@ -2145,6 +2165,7 @@
       };
       orders.unshift(newOrder);
       syncFirebaseOrderById(newOrder);
+      syncOrderToPython(newOrder);
 
       cart = [];
       selectedPaymentMethod = '';
